@@ -8,6 +8,10 @@
 \usepackage{nicefrac}
 \usepackage[nowarnings,myconfig]{xcookybooky}
 \setHeadlines{hinthead = Hinweise}  % the hint box holds the recipe's notes
+<<% if bw %>>
+%% black-and-white  (build_pdfs.sh and make_cookbook.py look for this line and also turn photos gray)
+\setRecipeColors{recipename = black, ing = black, inghead = black, hinthead = black, hintline = black, numeration = black}
+<<% endif %>>
 \DeclareRobustCommand{\textcelcius}{\ensuremath{^{\circ}}C}
 \setcounter{secnumdepth}{1}
 \renewcommand*{\recipesection}[2][]{\subsection[#1]{#2}}
@@ -24,7 +28,7 @@ pdfpagemode={UseNone},
 bookmarksopen={true},
 colorlinks={true},
 linkcolor={black},
-urlcolor={blue},
+urlcolor={<<% if bw %>>black<<% else %>>blue<<% endif %>>},
 citecolor={black},
 filecolor={black}
 }

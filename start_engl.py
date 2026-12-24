@@ -4,12 +4,14 @@ Configuration comes from tandoor.env next to this script, or environment variabl
     TANDOOR_URL    base URL of your Tandoor instance, e.g. http://192.168.1.10:8080
     TANDOOR_TOKEN  API token (Tandoor: Settings -> API, starts with tda_)
     TANDOOR_LANG   en (default) or de: language of the template, headings and quotes
+    TANDOOR_BW     1 = black-and-white output (default 0; see BLACK_AND_WHITE below)
 
 Usage:
     python3 start_engl.py              # asks for a recipe ID or "a" for all
     python3 start_engl.py --all
     python3 start_engl.py --id 12 --id 15
     python3 start_engl.py --from-json path/to/recipe.json   # offline, no API needed
+    python3 start_engl.py --all --bw   # black and white: black text, gray photos
     ./build_pdfs.sh                    # compile the .tex files to PDF
 """
 import argparse
@@ -29,6 +31,12 @@ from jinja2 import Environment, FileSystemLoader
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 LATEX_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".pdf"}
 CONFIG_FILE = "tandoor.env"
+
+# Black-and-white output for printing on a black-and-white printer: the colored
+# recipe name, step numbers, notes box and links become black, and build_pdfs.sh /
+# make_cookbook.py convert the photos to grayscale. Set this to True to make it the
+# default, or use --bw / --color on the command line or TANDOOR_BW=1 in tandoor.env.
+BLACK_AND_WHITE = False
 
 LANGUAGES = {
     "en": {
@@ -685,7 +693,7 @@ def export_recipe(recipe, template, output_dir, pictures_dir, client=None, local
         print(f"  ! {name} has no ingredients and no instructions in Tandoor; skipped.")
         return None
     with open(os.path.join(output_dir, tex_name), "w", encoding="utf-8") as f:
-        f.write(template.render(recipe=context))
+        f.write(template.render(recipe=context, bw=BLACK_AND_WHITE))
     print(f"{tex_name} exported{'' if image_file else ' (no picture)'}.")
     return tex_name
 
@@ -697,10 +705,23 @@ def main():
     parser.add_argument("--from-json", help="render a recipe.json file (Tandoor export) instead of using the API")
     parser.add_argument("--out", default="exported_recipes", help="output folder (default: exported_recipes)")
     parser.add_argument("--lang", choices=sorted(LANGUAGES), help="template language (default: TANDOOR_LANG or en)")
+    color = parser.add_mutually_exclusive_group()
+    color.add_argument("--bw", dest="bw", action="store_true", default=None,
+                       help="black and white: black text, grayscale photos (default: TANDOOR_BW or BLACK_AND_WHITE)")
+    color.add_argument("--color", dest="bw", action="store_false", help="normal colored output")
     args = parser.parse_args()
 
     config = load_config_file(os.path.join(SCRIPT_DIR, CONFIG_FILE))
     set_language(args.lang or os.environ.get("TANDOOR_LANG") or config.get("TANDOOR_LANG") or "en")
+    global BLACK_AND_WHITE
+    if args.bw is not None:
+        BLACK_AND_WHITE = args.bw
+    else:
+        setting = os.environ.get("TANDOOR_BW") or config.get("TANDOOR_BW")
+        if setting is not None and setting.strip():
+            BLACK_AND_WHITE = setting.strip().lower() in ("1", "true", "yes", "on")
+    if BLACK_AND_WHITE:
+        print("Black-and-white output (build_pdfs.sh will turn the photos gray).")
 
     output_dir = args.out
     pictures_dir = os.path.join(output_dir, "Pictures")

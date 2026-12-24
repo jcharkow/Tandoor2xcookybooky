@@ -8,7 +8,7 @@ start_engl.py, and writes DIR/cookbook/Cookbook.tex: a title page, a table of
 contents and all recipes in alphabetical order, with page numbers running through
 the whole book. Then it compiles it with the texlive/texlive Docker image
 (three pdflatex passes, so the contents page numbers are right) and copies the
-result to DIR/Cookbook.pdf.
+result to DIR/Cookbook.pdf. Exports made with --bw are converted to grayscale.
 """
 import argparse
 import os
@@ -111,16 +111,22 @@ def build_cookbook_tex(directory, title):
         # a group per recipe, so per-recipe settings (\nopreparation, title size) don't leak
         parts.append("\\begingroup\n" + body.strip() + "\n\\clearpage\n\\endgroup\n")
     parts.append(END + "\n")
-    return "\n".join(parts), len(recipes)
+    black_and_white = re.search(r"^%% black-and-white", preamble, re.M) is not None
+    return "\n".join(parts), len(recipes), black_and_white
 
 
-def compile_cookbook(directory):
+def compile_cookbook(directory, black_and_white=False):
     work = os.path.abspath(directory)
     cmd = [
         "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
         "-v", f"{work}:/work", "-w", "/work/cookbook", "texlive/texlive:latest", "sh", "-c",
         "for i in 1 2 3; do pdflatex -interaction=nonstopmode -halt-on-error Cookbook.tex >/dev/null 2>&1 || exit 1; done",
     ]
+    if black_and_white:
+        # exported with --bw: convert everything, photos included, to grayscale
+        cmd[-1] += ("; mv Cookbook.pdf Cookbook-color.pdf && gs -q -o Cookbook.pdf -sDEVICE=pdfwrite"
+                    " -sColorConversionStrategy=Gray -dProcessColorModel=/DeviceGray"
+                    " -dDownsampleGrayImages=false Cookbook-color.pdf")
     if subprocess.run(cmd).returncode != 0:
         sys.exit(f"pdflatex failed, see {directory}/cookbook/Cookbook.log")
     shutil.copyfile(os.path.join(directory, "cookbook", "Cookbook.pdf"), os.path.join(directory, "Cookbook.pdf"))
@@ -133,7 +139,7 @@ def main():
     parser.add_argument("--no-build", action="store_true", help="only write cookbook/Cookbook.tex")
     args = parser.parse_args()
 
-    tex, count = build_cookbook_tex(args.dir, args.title)
+    tex, count, black_and_white = build_cookbook_tex(args.dir, args.title)
     out_dir = os.path.join(args.dir, "cookbook")
     os.makedirs(out_dir, exist_ok=True)
     shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "xcookybooky.cfg"),
@@ -142,7 +148,7 @@ def main():
         f.write(tex)
     print(f"Wrote {out_dir}/Cookbook.tex with {count} recipes")
     if not args.no_build:
-        compile_cookbook(args.dir)
+        compile_cookbook(args.dir, black_and_white)
         print(f"Built {args.dir}/Cookbook.pdf")
 
 

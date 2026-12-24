@@ -8,6 +8,7 @@ A tiny script using jinja2 Templating for transscription of recipes into LaTeX d
   TANDOOR_URL=http://192.168.1.10:8080
   TANDOOR_TOKEN=tda_xxxxxxxx
   TANDOOR_LANG=en        # or de
+  TANDOOR_BW=0           # 1 = black-and-white output
   ```
   Use the address you open Tandoor with in the browser: Tandoor answers `400 Bad Request` for hosts that aren't in its `ALLOWED_HOSTS` (e.g. `localhost`).
 - Two templates: `templates/xcookybooky-english-11pt.txt` (default) and `templates/xcookybooky-nswissgerman-11pt.txt` (`--lang de`). You may want to adjust pdfauthor={yourname} and the text size there.
@@ -15,6 +16,7 @@ A tiny script using jinja2 Templating for transscription of recipes into LaTeX d
 - run `python3 start_engl.py` (asks for an ID or `a`), or `python3 start_engl.py --all`, or `--id 12 --id 15`; `--out DIR` picks the output folder
 - `python3 start_engl.py --from-json "Example/exported_recipes/Tandoor export/1/recipe.json"` renders a recipe offline, without the API
 - `./build_pdfs.sh [DIR]` compiles every exported .tex file to `DIR/pdf/` using the `texlive/texlive` Docker image (no local LaTeX install needed); LaTeX logs go to `DIR/logs/`
+- `--bw` makes black-and-white output for black-and-white printers: the green recipe name, red step numbers and notes box, and blue links become black, and `build_pdfs.sh` / `make_cookbook.py` convert the photos to grayscale. `--color` switches it off again. To make it the default, set `TANDOOR_BW=1` in `tandoor.env` or `BLACK_AND_WHITE = True` near the top of start_engl.py
 - `python3 make_cookbook.py [DIR] [--title "..."]` then combines all built recipes into `DIR/Cookbook.pdf`: title page, clickable table of contents, bookmarks, recipes in alphabetical order with continuous page numbers
 
 Works with Tandoor 2.x. What the exporter takes care of:
