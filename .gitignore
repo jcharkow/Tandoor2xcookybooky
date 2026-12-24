@@ -1,0 +1,4 @@
+tandoor.env
+*.swp
+exported_recipes*/
+__pycache__/

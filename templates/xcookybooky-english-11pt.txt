@@ -1,0 +1,96 @@
+<<# templates/xcookybooky-english-11pt.txt #>>
+\documentclass[a4paper, 11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[english]{babel}
+\usepackage{nicefrac}
+\usepackage[nowarnings,myconfig]{xcookybooky}
+% xcookybooky.cfg sets German headlines; override them in English
+\setHeadlines{inghead = Ingredients, prephead = Preparation, hinthead = Notes, continuationhead = continued, continuationfoot = Continued on next page, portionvalue = servings}
+\DeclareRobustCommand{\textcelcius}{\ensuremath{^{\circ}}C}
+\setcounter{secnumdepth}{1}
+\renewcommand*{\recipesection}[2][]{\subsection[#1]{#2}}
+\renewcommand{\subsectionmark}[1]{}
+\usepackage{hyperref}
+\hypersetup{%
+pdfauthor={yourname},
+pdftitle={<< recipe.name >>},
+pdfsubject={Recipe},
+pdfkeywords={Recipe, Cookbook, xcookybooky, LaTeX},
+pdfstartview={FitV},
+pdfview={FitH},
+pdfpagemode={UseNone},
+bookmarksopen={true},
+colorlinks={true},
+linkcolor={black},
+urlcolor={blue},
+citecolor={black},
+filecolor={black}
+}
+\hbadness=10000
+\raggedbottom  % don't stretch the space between steps to fill the page
+% \recipestep: a numbered step. The step number is two lines tall, so a step whose
+% text fits on one line gets an empty second line; otherwise the next number would
+% collide with it. (\prevgraf can't be used here: wrapfig resets it.)
+\newcommand{\recipestep}[1]{%
+  \step #1%
+  \sbox0{\let\newline\relax\let\\\relax #1}%
+  \ifdim\wd0<\linewidth\newline\mbox{}\fi  % generous: an extra gap is harmless
+  \par\smallskip}
+% \nopreparation: no "Preparation" heading for recipes without instructions
+% (an empty paragraph keeps the ingredients box at the top of the page)
+\makeatletter\newcommand{\nopreparation}{\def\xcb@preparation{\leavevmode\par}}\makeatother
+\setlength{\headsep}{0.5cm}
+\setlength{\footskip}{14pt}
+\setlength{\topmargin}{-1cm} \setlength{\textheight}{25.5cm}
+\renewcommand{\step}{\stepcounter{step}\lettrine[lines=2,lhang=0,loversize=0.15,slope=0em,findent=1em,nindent=0em]{\thestep}{}}
+
+\begin{document}
+\thispagestyle{empty}
+
+<<# All values arrive LaTeX-escaped from start_engl.py; empty fields are left out. #>>
+<<% set opts = [] %>>
+<<% if recipe.working_time %>><<% set _ = opts.append('preparationtime = {' ~ recipe.working_time ~ '}') %>><<% endif %>>
+<<% if recipe.waiting_time %>><<% set _ = opts.append('bakingtime = {' ~ recipe.waiting_time ~ '}') %>><<% endif %>>
+<<% if recipe.servings %>><<% set _ = opts.append('portion = {\\portion[' ~ recipe.servings_label ~ ']{' ~ recipe.servings ~ '}}') %>><<% endif %>>
+<<% if recipe.source %>><<% set _ = opts.append('source = {' ~ recipe.source ~ '}') %>><<% endif %>>
+<<# the title can't wrap, so long names get a smaller size #>>
+\setRecipeSizes{recipename = << recipe.title_size >>}
+\begin{recipe}[<< opts | join(', ') >>]{<< recipe.name >>}
+<<% if recipe.image %>>
+\graph{big=<< recipe.image >>}
+<<% endif %>>
+
+\ingredients{%
+<<% for ing in recipe.ingredients %>>
+<<% if ing.header %>>
+\multicolumn{2}{l}{\textbf{<< ing.header >>}}\\
+<<% else %>>
+<<% if ing.amount %>>\unit[<< ing.amount >>]<<% if ing.unit %>>{<< ing.unit >>}<<% endif %>><<% endif %>> & << ing.food >><<% if ing.note %>> {\textit{\footnotesize << ing.note >>}}<<% endif %>>\\
+<<% endif %>>
+<<% endfor %>>
+}
+
+<<% if recipe.description %>>
+\introduction{<< recipe.description >>}
+<<% endif %>>
+
+<<% if recipe.steps %>>
+\preparation{%
+<<% for text in recipe.steps %>>
+\recipestep{<< text >>}
+
+<<% endfor %>>
+}
+<<% else %>>
+\nopreparation
+<<% endif %>>
+
+<<% if recipe.notes %>>
+\hint{<<% for note in recipe.notes %>><< note >><<% if not loop.last %>>\par\smallskip
+<<% endif %>><<% endfor %>>}
+<<% endif %>>
+\end{recipe}
+\end{document}
